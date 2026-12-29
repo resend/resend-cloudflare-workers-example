@@ -1,78 +1,52 @@
 # Resend with Cloudflare Workers
 
-This example shows how to use Resend with [Cloudflare Workers](https://workers.cloudflare.com).
+Send a React email from a [Cloudflare Worker](https://workers.cloudflare.com) running on your machine. The example sends to `delivered@resend.dev`, a Resend test address.
 
-## Prerequisites
+## Run locally
 
-To get the most out of this guide, you’ll need to:
-
-* [Create an API key](https://resend.com/api-keys)
-* [Verify your domain](https://resend.com/domains)
-
-## Instructions
-
-### 1. Install
-
-Get the Resend Node.js SDK.
+From the repository root, install the dependencies and copy the local settings file:
 
 ```bash
-npm install resend
+pnpm install
+cp .dev.vars.example .dev.vars
 ```
 
-### 2. Create an email template
+[Create an API key](https://resend.com/api-keys) and set `RESEND_API_KEY` in `.dev.vars`. Git ignores this file. Keep it out of source control.
 
-Start by creating your email template on `src/emails/email-template.tsx`:
+Start Wrangler:
+
+```bash
+pnpm dev
+```
+
+In another terminal, send one test email:
+
+```bash
+curl -X POST http://127.0.0.1:8787/send
+```
+
+Each POST makes a real Resend API request. To check the example without sending email, run `pnpm test` instead.
+
+## How it works
+
+The [Worker](src/index.tsx) reads the key from `env.RESEND_API_KEY` and passes the [React template](src/emails/email-template.tsx) to the SDK:
 
 ```tsx
-import * as React from 'react';
+const resend = new Resend(env.RESEND_API_KEY);
 
-interface EmailTemplateProps {
-  firstName: string;
-}
-
-export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
-  firstName,
-}) => (
-  <div>
-    <h1>Welcome, {firstName}!</h1>
-  </div>
-);
-
-export default EmailTemplate;
+const data = await resend.emails.send({
+  from: 'Acme <onboarding@resend.dev>',
+  to: ['delivered@resend.dev'],
+  subject: 'hello world',
+  react: <EmailTemplate firstName="John" />,
+});
 ```
 
-### 3. Send the email using React and the SDK
+## Before deploying
 
-Change the file extension of the worker's main file to `tsx` and modify your configurations.
+Only `pnpm dev` enables sending. It binds to `127.0.0.1` and sets `LOCAL_DEMO` at build time. The default deployment returns 404 even with a configured API key. Public `workers.dev` and preview URLs are disabled.
 
-After that, you can send your email using the `react` parameter:
-
-```tsx
-import * as React from 'react';
-import { Resend } from 'resend';
-import { EmailTemplate } from './emails/email-template';
-
-export default {
-  async fetch(request, env, context): Promise<Response> {
-    const resend = new Resend('re_123456789');
-
-    const data = await resend.emails.send({
-      from: 'Acme <onboarding@resend.dev>',
-      to: ['delivered@resend.dev'],
-      subject: 'hello world',
-      react: <EmailTemplate firstName="John" />,
-    });
-
-    return Response.json(data);
-  },
-} satisfies ExportedHandler<Env, ExecutionContext>;
-```
-
-### 4. Deploy and send email
-
-Run `wrangler deploy` and wait for it to finish. Once it's done, it will
-give you a URL to try out, like `https://my-worker.your_name.workers.dev`,
-that you can open and verify that your email has been sent.
+Don't expose the demo endpoint. For a production integration, authenticate and authorize callers, enforce sending limits, and store `RESEND_API_KEY` as a Worker secret.
 
 ## License
 

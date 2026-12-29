@@ -2,12 +2,15 @@
   "name": "resend-cloudflare-workers-example",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --ip 127.0.0.1 --define LOCAL_DEMO:true",
+    "test": "node --test test/worker.test.mjs",
     "lint:fix": "biome check . --write",
     "lint": "biome check ."
   },
   "dependencies": {
+    "@react-email/render": "1.4.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "resend": "6.0.1"

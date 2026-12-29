@@ -3,6 +3,12 @@ name = "resend-cloudflare-workers-example"
 main = "src/index.tsx"
 compatibility_date = "2024-04-23"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+# Only the local dev command enables sending.
+[define]
+LOCAL_DEMO = "false"
 
 # Automatically place your workloads in an optimal location to minimize latency.
 # If you are running back-end logic in a Worker, running it closer to your back-end infrastructure

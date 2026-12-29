@@ -28,3 +28,7 @@ jobs:
         run: pnpm lint
         env:
           SKIP_ENV_VALIDATION: true
+      - name: Test Worker builds
+        run: pnpm test
+        env:
+          WRANGLER_SEND_METRICS: "false"
